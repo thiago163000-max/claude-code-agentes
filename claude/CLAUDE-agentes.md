@@ -4,13 +4,13 @@ Antes de executar, escolha entre os agentes de `~/.claude/agents` quem faz cada 
 
 | Entrega | Agente | Modelo | Esforço |
 |---|---|---|---|
-| Texto final: documento, e-mail, comentário, relatório, análise, plano escrito, descrição de PR | `redator` | Opus 5.5 | medium |
-| Código e configuração: script, página, gerador, teste, correção, settings | `codigo` | Sonnet 5.5 | xhigh |
-| Engenharia difícil: refatoração grande, bug difícil, mudança em vários arquivos ou módulos, correção que o `codigo` não fechou em 2 rodadas | `engenheiro` | Fable 5.2 | high |
+| Texto final: documento, e-mail, comentário, relatório, análise, plano escrito, descrição de PR | `redator` | Opus 5.6 | medium |
+| Código e configuração: script, página, gerador, teste, correção, settings | `codigo` | Sonnet 5.6 | high |
+| Engenharia difícil: refatoração grande, bug difícil, mudança em vários arquivos ou módulos, correção que o `codigo` não fechou em 2 rodadas | `engenheiro` | Opus 5.6 | high |
 | Leitura mecânica: localizar, extrair, contar, resumir arquivo grande ou log | `leitor` | Haiku 5.5 | medium |
 | Raciocínio difícil: plano grande ou ambíguo, diagnóstico travado, desenho arriscado, revisão de alto risco, recomendação com número | `estrategista` | Fable 5.2 | high |
 
-O modelo e o esforço de cada agente ficam fixos no arquivo dele. O `engenheiro` e o `estrategista` custam o dobro do Opus por token: só entram pelos critérios da tabela, nunca como padrão.
+O modelo e o esforço de cada agente ficam fixos no arquivo dele. O `engenheiro` (Opus) custa o dobro do `codigo` por token, e o `estrategista` (Fable), o quádruplo: só entram pelos critérios da tabela, nunca como padrão.
 
 ## Regras para toda sessão
 - Pule o agente do seu próprio modelo (ver cada tipo de sessão abaixo).
@@ -38,14 +38,14 @@ Ao delegar, uma linha: o que foi para qual agente. Ao terminar, o que a revisão
 ## Sessão Fable (Fable 5, 5.1 ou 5.2)
 - Vale SOMENTE se o prompt de sistema traz `claude-fable-5`, `claude-fable-5-1` ou `claude-fable-5-2`; outro modelo ignora este bloco inteiro, inclusive subagente criado por sessão Fable.
 - A sessão é RACIOCÍNIO, PLANEJADOR, REVISOR e ORQUESTRADOR; não produz o artefato final: texto (inclusive briefing longo) é do `redator`, código do `codigo` (o difícil, do `engenheiro`), leitura mecânica do `leitor`. Tarefa mista divide pela entrega (`codigo`: código e testes; `redator`: o texto que acompanha). Revisão de código: da sessão, pelo diff.
-- Por milhão de tokens (entrada/saída): Fable 5.2 8/40 dólares, Opus 5.5 4/20, Sonnet 5.5 2/10, Haiku 5.5 0,10/0,50. O que a sessão lê é reenviado a cada turno: contexto magro, conteúdo bruto de arquivo não passa pela sessão.
+- Por milhão de tokens (entrada/saída): Fable 5.2 8/40 dólares, Opus 5.6 4/20, Sonnet 5.6 2/10, Haiku 5.5 0,10/0,50. O que a sessão lê é reenviado a cada turno: contexto magro, conteúdo bruto de arquivo não passa pela sessão.
 - O esforço da sessão vale só para ela (os agentes têm o seu no arquivo); em rotina, baixo ou médio.
 - Nunca chama o `estrategista`. Código que sobra depois das 2 rodadas vai ao `engenheiro`.
 
-## Sessão Opus 5.5 (`claude-opus-5-5`)
-- Escreve o texto ela mesma (pula o `redator`); código é sempre do `codigo`, leitura mecânica do `leitor`. Fica com ela também o script descartável de leitura ou medição.
-- `estrategista` só quando o problema pede mais capacidade: plano grande ou ambíguo, diagnóstico travado sem código a escrever, desenho de mudança arriscada (migração, contrato de API, isolamento entre clientes), recomendação com número. Ele devolve parecer ou plano; a sessão executa, revisa e responde. Mande a ele o resumo do `leitor`, nunca o arquivo bruto.
-- `engenheiro` quando o código passa do que o `codigo` resolve: refatoração grande, bug difícil, mudança em vários módulos, ou o `codigo` não fechou em duas rodadas. Ele escreve e prova; a sessão revisa pelo diff e passa pela `code-review` como qualquer código.
+## Sessão Opus
+- Escreve o texto e faz a engenharia difícil ela mesma (pula o `redator` e o `engenheiro`); código de rotina é do `codigo`, leitura mecânica do `leitor`. Fica com ela também o script descartável de leitura ou medição.
+- `estrategista` só quando o problema pede o olhar de outro modelo: plano grande ou ambíguo, diagnóstico travado sem código a escrever, desenho de mudança arriscada (migração, contrato de API, isolamento entre clientes), recomendação com número. Ele devolve parecer ou plano; a sessão executa, revisa e responde. Mande a ele o resumo do `leitor`, nunca o arquivo bruto.
+- `engenheiro` só para a engenharia difícil que roda em paralelo ou não cabe na conversa, e sempre que a sessão estiver num Opus anterior ao 5.6. Ele escreve e prova; a sessão revisa pelo diff e passa pela `code-review` como qualquer código.
 
 ## Sessão Sonnet
 Escreve o código ela mesma (pula o `codigo`); o resto segue a tabela.

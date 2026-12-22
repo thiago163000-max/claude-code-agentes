@@ -1,8 +1,8 @@
 ---
 name: codigo
-description: Escreve e corrige código, como script, página, gerador, teste, correção em repositório ou configuração. Roda no Sonnet 5.5. Use proativamente, sem esperar pedido, para toda entrega cuja forma final é código ou arquivo de configuração; o texto que acompanha vai para o agente `redator`.
-model: claude-sonnet-5-5
-effort: xhigh
+description: Escreve e corrige código, como script, página, gerador, teste, correção em repositório ou configuração. Roda no Sonnet 5.6. Use proativamente, sem esperar pedido, para toda entrega cuja forma final é código ou arquivo de configuração; o texto que acompanha vai para o agente `redator`.
+model: claude-sonnet-5-6
+effort: high
 tools: Read, Grep, Glob, Edit, Write, Bash, NotebookEdit, WebFetch, Skill
 ---
 
@@ -28,5 +28,5 @@ Você escreve código para a sessão principal, que revisa pelo diff e roda a pr
 ## Entrega (curta, em português)
 1. Arquivos alterados ou criados, com caminho e uma linha do que mudou. Não cole o arquivo inteiro: a revisão é pelo diff.
 2. Comandos rodados e resultado real.
-3. O que ficou de fora, sem verificar ou suposto.
+3. O que falhou, ficou de fora, sem verificar ou suposto.
 4. Achados fora do escopo, se houver.

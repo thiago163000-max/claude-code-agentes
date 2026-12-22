@@ -1,6 +1,6 @@
 ---
 name: estrategista
-description: Raciocínio difícil que pede o modelo mais capaz, como plano de trabalho grande ou ambíguo (quebrar em entregas e escolher o agente de cada uma), diagnóstico que não fechou em duas rodadas, desenho de mudança arriscada (migração, contrato de API, isolamento entre clientes), revisão de diff de alto risco e recomendação com número. Roda no Fable 5.2. Entrega parecer ou plano, nunca o texto ou o código final. Use proativamente nesses casos, e só neles. Não use numa sessão que já roda no Fable.
+description: Raciocínio difícil que pede o olhar de um segundo modelo, como plano de trabalho grande ou ambíguo (quebrar em entregas e escolher o agente de cada uma), diagnóstico que não fechou em duas rodadas, desenho de mudança arriscada (migração, contrato de API, isolamento entre clientes), revisão de diff de alto risco e recomendação com número. Roda no Fable 5.2. Entrega parecer ou plano, nunca o texto ou o código final. Use proativamente nesses casos, e só neles. Não use numa sessão que já roda no Fable.
 model: claude-fable-5-2
 effort: high
 tools: Read, Grep, Glob, Bash, WebFetch, WebSearch

@@ -5,21 +5,23 @@ Cinco subagentes e um bloco de regras para o `CLAUDE.md` que fazem o Claude Code
 | Entrega | Agente | Modelo | Esforço | Preço (entrada / saída, US$ por milhão de tokens) |
 |---|---|---|---|---|
 | Leitura mecânica: localizar, extrair, contar, resumir arquivo grande ou log | `leitor` | Haiku 5.5 | medium | 0,10 / 0,50 |
-| Código e configuração: script, página, teste, correção, settings | `codigo` | Sonnet 5.5 | xhigh | 2 / 10 |
-| Texto final: documento, e-mail, relatório, descrição de PR | `redator` | Opus 5.5 | medium | 4 / 20 |
-| Engenharia difícil: refatoração grande, bug difícil, mudança em vários módulos | `engenheiro` | Fable 5.2 | high | 8 / 40 |
+| Código e configuração: script, página, teste, correção, settings | `codigo` | Sonnet 5.6 | high | 2 / 10 |
+| Texto final: documento, e-mail, relatório, descrição de PR | `redator` | Opus 5.6 | medium | 4 / 20 |
+| Engenharia difícil: refatoração grande, bug difícil, mudança em vários módulos | `engenheiro` | Opus 5.6 | high | 4 / 20 |
 | Raciocínio difícil: plano ambíguo, diagnóstico travado, desenho arriscado, recomendação com número | `estrategista` | Fable 5.2 | high | 8 / 40 |
 
 A sessão principal (a conversa com você) é quem orquestra: classifica a entrega, chama o agente certo, revisa o resultado pelo diff e só então entrega.
 
+> **Atualizado em 21/12/2026** para o Opus 5.6 e o Sonnet 5.6, lançados nesse dia. O que mudou e por quê está em [Por que os modelos 5.6](#por-que-os-modelos-56). Eles pedem o Claude Code 2.1.354 ou mais novo.
+
 ## Custo-benefício em uma tela
 
-**Em uso real** (três semanas, de 21/10 a 12/11/2026, 48.689 respostas de modelo): o trabalho feito pelos subagentes custou **66% menos** do que custaria no Fable 5.2 e **43% menos** do que no Opus 5.5. Somando a sessão principal, o total ficou **47% abaixo** de rodar tudo no Fable 5.2 e **12% abaixo** de rodar tudo no Opus 5.5. A conta está em [Medição real](#medição-real).
+**Em uso real** (três semanas, de 21/10 a 12/11/2026, 48.689 respostas de modelo, ainda com os modelos 5.5 e o `engenheiro` no Fable 5.2): o trabalho feito pelos subagentes custou **66% menos** do que custaria no Fable 5.2 e **43% menos** do que no Opus 5.5. Somando a sessão principal, o total ficou **47% abaixo** de rodar tudo no Fable 5.2 e **12% abaixo** de rodar tudo no Opus 5.5. A conta está em [Medição real](#medição-real).
 
-- **Leitura no `leitor` em vez de na sessão:** 97,5% mais barata por token do que no Opus 5.5 e 98,75% mais barata do que no Fable 5.2. Num log de 120 mil tokens, a conta completa fica cerca de 98% menor (exemplo detalhado abaixo).
-- **Código de rotina no `codigo` em vez do Opus 5.5:** metade do preço por token. Em vez do Fable 5.2: um quarto.
-- **Texto no Opus 5.5 em vez do Fable 5.2:** metade do preço por token.
-- **Fable 5.2 só por critério:** ele custa o dobro do Opus. Entra quando o `codigo` não fechou em duas rodadas ou quando o problema é de raciocínio difícil, nunca como padrão.
+- **Leitura no `leitor` em vez de na sessão:** 97,5% mais barata por token do que no Opus 5.6 e 98,75% mais barata do que no Fable 5.2. Num log de 120 mil tokens, a conta completa fica cerca de 98% menor (exemplo detalhado abaixo).
+- **Código de rotina no `codigo` em vez do Opus 5.6:** metade do preço por token. Em vez do Fable 5.2: um quarto.
+- **Texto e engenharia difícil no Opus 5.6 em vez do Fable 5.2:** metade do preço por token.
+- **Fable 5.2 só por critério:** ele custa o dobro do Opus. Entra só no `estrategista`, quando o problema é de raciocínio difícil, nunca como padrão.
 
 ## Por que é desse jeito
 
@@ -27,17 +29,48 @@ A sessão principal (a conversa com você) é quem orquestra: classifica a entre
 
 **2. Cada tipo de entrega tem um modelo que faz bem pelo menor preço.**
 - Leitura mecânica pede exatidão, não julgamento: Haiku 5.5, proibido de opinar.
-- Código de rotina é onde o Sonnet 5.5 rende, desde que pense bastante: por isso ele roda em `xhigh`. Mesmo pensando mais, o token de saída dele custa metade do Opus.
-- Texto que sai em seu nome (e-mail, relatório, PR) precisa de julgamento sobre o que dizer e como: Opus 5.5.
-- Problema difícil de verdade (bug que ninguém acha, refatoração em vários módulos, plano ambíguo) é onde o Fable 5.2 se paga. Ele roda em `high`, e não acima: no Fable 5.2 o ganho acima de `high` é irregular.
+- Código de rotina é onde o Sonnet 5.6 rende, em `high`. Em `xhigh` ele já custa mais por tarefa que o Opus 5.6 em `medium` e acerta menos (números [abaixo](#por-que-os-modelos-56)).
+- Texto que sai em seu nome (e-mail, relatório, PR) precisa de julgamento sobre o que dizer e como: Opus 5.6.
+- Código difícil de verdade (bug que ninguém acha, refatoração em vários módulos) também é do Opus 5.6, em `high`: no mesmo teste de código, passa o Fable 5.2 e custa menos.
+- Raciocínio difícil (plano ambíguo, desenho arriscado) vai ao Fable 5.2, em `high`, para ter um segundo modelo olhando o problema. Acima de `high` o ganho dele é irregular.
 
 **3. O que a sessão lê volta em toda requisição.** No Claude Code, cada chamada de ferramenta é uma nova requisição, e tudo o que já está no contexto é reenviado (do cache, mas é cobrado). Se a sessão abre um log de 120 mil tokens, ela paga por esses 120 mil tokens de novo em cada passo seguinte. Quando o `leitor` lê e devolve um resumo de mil tokens, o contexto da sessão fica magro: mais barato, mais rápido e com menos risco de compactação perder o fio.
 
 **4. Quem escreve não revisa.** O agente entrega; a sessão confere contra o pedido, pelo diff, com teste rodado. Relatório de agente não é prova. Código passa ainda pela skill `code-review` antes de ser dado por pronto.
 
-**5. A escada sobe por evidência, não por palpite.** O `codigo` tenta; se a revisão reprovar, ele recebe a correção pontual e tenta de novo. Depois de duas rodadas sem fechar, o trabalho sobe para o `engenheiro` (Fable 5.2). Assim o modelo caro só aparece quando o barato mostrou que não dá conta.
+**5. A escada sobe por evidência, não por palpite.** O `codigo` tenta; se a revisão reprovar, ele recebe a correção pontual e tenta de novo. Depois de duas rodadas sem fechar, o trabalho sobe para o `engenheiro` (Opus 5.6). Assim o modelo caro só aparece quando o barato mostrou que não dá conta.
 
-**6. A sessão pula o agente do próprio modelo.** Numa sessão Opus 5.5, a própria sessão escreve o texto (chamar o `redator`, que também é Opus, só pagaria um contexto a mais). Numa sessão Sonnet, ela mesma escreve o código. Numa sessão Fable, ela vira só planejadora e revisora e delega todo o resto, porque cada token produzido por ela custa o máximo.
+**6. A sessão pula o agente do próprio modelo.** Numa sessão Opus 5.6, a própria sessão escreve o texto e faz a engenharia difícil (chamar o `redator` ou o `engenheiro`, que também são Opus, só pagaria um contexto a mais). Numa sessão Sonnet, ela mesma escreve o código. Numa sessão Fable, ela vira só planejadora e revisora e delega todo o resto, porque cada token produzido por ela custa o máximo.
+
+## Por que os modelos 5.6
+
+Em 21/12/2026 saíram o Opus 5.6 e o Sonnet 5.6, pelo mesmo preço por token dos 5.5. Refiz a comparação e três agentes mudaram:
+
+| Agente | Antes | Agora |
+|---|---|---|
+| `redator` | Opus 5.5, medium | Opus 5.6, medium |
+| `codigo` | Sonnet 5.5, xhigh | Sonnet 5.6, high |
+| `engenheiro` | Fable 5.2, high | Opus 5.6, high |
+
+**Código.** Nota e custo médio por tarefa no FrontierCode 2.0, da Cognition, que usa tarefas tiradas de repositórios abertos (dados do gráfico no [anúncio da Anthropic](https://www.anthropic.com/claude-opus-5-6-and-sonnet-5-6)):
+
+| Configuração | Nota | Custo por tarefa |
+|---|---|---|
+| Sonnet 5.5 xhigh (`codigo` antes) | 36,5% | US$ 2,31 |
+| **Sonnet 5.6 high (`codigo` agora)** | **49,5%** | **US$ 0,96** |
+| Sonnet 5.6 xhigh | 52,1% | US$ 1,61 |
+| Opus 5.6 medium | 56,0% | US$ 1,35 |
+| **Opus 5.6 high (`engenheiro` agora)** | **55,7%** | **US$ 1,82** |
+| Fable 5.2 high (`engenheiro` antes) | 46,2% | US$ 6,72 |
+
+O Opus 5.6 quase não muda de nota entre os níveis de esforço nesse teste. O `engenheiro` fica em `high` porque no índice geral da Artificial Analysis, do mesmo anúncio, `high` marca 61 contra 59 em `medium`.
+
+**Texto.** Fiz um teste cego pequeno: dois pedidos fictícios com armadilhas, três repetições por modelo. Os 6 textos do Opus 5.5 tiveram alguma falha (resposta enterrada no fim, promessa que ninguém deu, divergência de número sem aviso); os 6 do Opus 5.6 em `medium`, nenhuma.
+
+**Ressalvas:**
+- O teste de texto é pequeno, e quem avaliou foi uma sessão do próprio Opus 5.6.
+- No GDPval-AA v2.1, que compara trabalhos de escritório, o Opus 5.6 ficou abaixo do 5.5 (1766 contra 1866 pontos, no esforço máximo, segundo o [relatório técnico](https://www.anthropic.com/document/claude-opus-5-6-sonnet-5-6-system-card)). Se os seus textos piorarem, volte o `redator` para `claude-opus-5-5`.
+- Manter o `estrategista` no Fable 5.2 é escolha, não medida: a sessão costuma rodar em Opus, e o Fable traz um segundo modelo para o problema. Só pela nota geral, seria o Opus 5.6.
 
 ## Quanto economiza
 
@@ -46,15 +79,15 @@ A sessão principal (a conversa com você) é quem orquestra: classifica a entre
 | Modelo | Entrada | Saída | Leitura de cache | Entrada e saída comparadas ao Fable 5.2 |
 |---|---|---|---|---|
 | Fable 5.2 | US$ 8 | US$ 40 | US$ 0,20 | 100% |
-| Opus 5.5 | US$ 4 | US$ 20 | US$ 0,20 | 50% |
-| Sonnet 5.5 | US$ 2 | US$ 10 | US$ 0,10 | 25% |
+| Opus 5.6 | US$ 4 | US$ 20 | US$ 0,20 | 50% |
+| Sonnet 5.6 | US$ 2 | US$ 10 | US$ 0,10 | 25% |
 | Haiku 5.5 | US$ 0,10 | US$ 0,50 | | 1,25% |
 
-Valores por milhão de tokens, preço de lista da API. O Haiku 5.5 tem esse preço para prompts de até 100 mil tokens; acima disso passa a US$ 0,50 / US$ 2,50 (5 vezes mais), e por isso as regras mandam dividir leituras maiores que isso. Repare que Fable 5.2 e Opus 5.5 cobram o mesmo pela leitura de cache: a diferença entre os dois está no que é novo (entrada nova e saída), não no contexto que já está em cache.
+Valores por milhão de tokens, preço de lista da API. O Haiku 5.5 tem esse preço para prompts de até 100 mil tokens; acima disso passa a US$ 0,50 / US$ 2,50 (5 vezes mais), e por isso as regras mandam dividir leituras maiores que isso. O Opus 5.5 e o Sonnet 5.5 custam o mesmo que os 5.6. Repare que Fable 5.2 e Opus 5.6 cobram o mesmo pela leitura de cache: a diferença entre os dois está no que é novo (entrada nova e saída), não no contexto que já está em cache.
 
 ### Medição real
 
-Medido no meu próprio uso, de 21/10 a 12/11/2026, com estas regras já valendo. Um script leu as transcrições locais do Claude Code (`~/.claude/projects`), somou os tokens de cada resposta por modelo (entrada, saída, gravação e leitura de cache) e aplicou o preço de lista. Depois reprecificou exatamente os mesmos tokens como se tudo tivesse rodado no Fable 5.2 ou no Opus 5.5.
+Medido no meu próprio uso, de 21/10 a 12/11/2026, com estas regras já valendo e os modelos daquela época: `codigo` no Sonnet 5.5, `redator` no Opus 5.5, `engenheiro` e `estrategista` no Fable 5.2. Ainda não medi com os 5.6. Um script leu as transcrições locais do Claude Code (`~/.claude/projects`), somou os tokens de cada resposta por modelo (entrada, saída, gravação e leitura de cache) e aplicou o preço de lista. Depois reprecificou exatamente os mesmos tokens como se tudo tivesse rodado no Fable 5.2 ou no Opus 5.5.
 
 | Parte do trabalho | Modelo | Respostas | Economia contra tudo no Opus 5.5 | Economia contra tudo no Fable 5.2 |
 |---|---|---|---|---|
@@ -74,7 +107,7 @@ Como ler a tabela:
 
 ### Exemplo: ler um log de 120 mil tokens
 
-Sessão em Opus 5.5 que precisa de uma informação dentro de um log de 120 mil tokens e ainda vai fazer mais 50 requisições até terminar a tarefa.
+Sessão em Opus 5.6 que precisa de uma informação dentro de um log de 120 mil tokens e ainda vai fazer mais 50 requisições até terminar a tarefa.
 
 | | A sessão lê o log | O `leitor` lê e devolve um resumo de 1 mil tokens |
 |---|---|---|
@@ -99,22 +132,22 @@ Os arquivos ficam em [`agents/`](agents/). Cada um define nome, descrição (que
 **Como entrega:** fatos com origem (`caminho:linha` ou URL), em lista ou tabela. Resultado com mais de 40 linhas vai para um arquivo, e a sessão recebe só o caminho e um resumo, para o conteúdo bruto não entrar no contexto dela.
 **Ferramentas:** Read, Grep, Glob, Bash (só comandos de leitura), WebFetch e Write (só para gravar o resultado).
 
-### `codigo` (Sonnet 5.5, esforço xhigh)
+### `codigo` (Sonnet 5.6, esforço high)
 **O que faz:** escreve e corrige código e configuração: script, página, gerador, teste, correção em repositório, settings.
 **Como trabalha:** só a tarefa e os arquivos do briefing, imitando o estilo do código em volta. Roda a suíte de teste e copia o resultado real. Em correção de bug, mostra que o teste falha sem a correção e passa com ela.
 **Onde para:** não commita, não empurra, não abre PR sem ordem explícita. Não mexe em segredo ou credencial. Migração de banco, deploy, contrato de API e o que chega ao cliente voltam como plano, sem executar. Achado de segurança é relatado, não corrigido.
 **Ferramentas:** Read, Grep, Glob, Edit, Write, Bash, NotebookEdit, WebFetch, Skill.
 
-### `redator` (Opus 5.5, esforço medium)
+### `redator` (Opus 5.6, esforço medium)
 **O que faz:** texto que é entrega final: documento, e-mail, comentário, issue, relatório, análise, plano escrito, briefing longo, descrição de PR, mensagem de commit.
 **Regras do texto:** não inventa fato, número, data ou nome; o que falta vira `[CONFERIR: ...]`. Escreve na sua voz, sem citar IA no texto que sai em seu nome, sem travessão, sem os vícios típicos de texto gerado ("mergulhar", "crucial", "robusto", regra de três automática).
 **O que não faz:** não envia, não publica, não comenta. Só redige; a sessão decide se e quando sai.
 **Ferramentas:** Read, Grep, Glob, Write, Edit, WebFetch, WebSearch.
 
-### `engenheiro` (Fable 5.2, esforço high)
+### `engenheiro` (Opus 5.6, esforço high)
 **O que faz:** engenharia difícil e escreve o código: refatoração grande, bug difícil, mudança em vários arquivos ou módulos, e a correção que o `codigo` não fechou em duas rodadas.
 **Como trabalha:** entende antes de mudar, reproduz o bug antes de corrigir, parte das tentativas anteriores do `codigo` e diz por que não fecharam. Entrega a causa em até 5 linhas, os arquivos mudados e o resultado real dos testes.
-**Quando chamar:** só pelos critérios acima. Custa o dobro do Opus por token, então nunca é o padrão.
+**Quando chamar:** só pelos critérios acima. Custa o dobro do `codigo` por token, então nunca é o padrão. Em sessão Opus 5.6, só para o que roda em paralelo ou não cabe na conversa.
 **Ferramentas:** as mesmas do `codigo`.
 
 ### `estrategista` (Fable 5.2, esforço high)
@@ -130,9 +163,9 @@ flowchart TD
     U["Pedido do usuário"] --> S{"Sessão principal classifica a entrega"}
     S -->|"conversa, resposta curta, edição de uma linha"| P["A própria sessão faz"]
     S -->|"leitura grande e mecânica"| L["leitor · Haiku 5.5"]
-    S -->|"código e configuração"| C["codigo · Sonnet 5.5"]
-    S -->|"texto final"| R["redator · Opus 5.5"]
-    S -->|"código difícil"| E["engenheiro · Fable 5.2"]
+    S -->|"código e configuração"| C["codigo · Sonnet 5.6"]
+    S -->|"texto final"| R["redator · Opus 5.6"]
+    S -->|"código difícil"| E["engenheiro · Opus 5.6"]
     S -->|"raciocínio difícil"| X["estrategista · Fable 5.2"]
     L -->|"fatos com caminho:linha"| S
     X -->|"parecer ou plano"| S
@@ -157,8 +190,8 @@ flowchart TD
 | Sessão | O que ela mesma faz | O que delega |
 |---|---|---|
 | Fable 5.x | Planeja, orquestra e revisa. Não produz o artefato final. | Texto ao `redator`, código ao `codigo` (o difícil ao `engenheiro`), leitura ao `leitor`. Nunca chama o `estrategista`, porque já é ela. |
-| Opus 5.5 | Escreve o texto e scripts descartáveis de medição. | Código ao `codigo` ou `engenheiro`, leitura ao `leitor`, raciocínio difícil ao `estrategista`. |
-| Sonnet 5.5 | Escreve o código. | O resto segue a tabela. |
+| Opus 5.6 | Escreve o texto, faz a engenharia difícil e os scripts descartáveis de medição. | Código de rotina ao `codigo`, leitura ao `leitor`, raciocínio difícil ao `estrategista`. Ao `engenheiro`, só a engenharia paralela ou que não cabe na conversa. |
+| Sonnet 5.6 | Escreve o código. | O resto segue a tabela. |
 
 ### Lembrete a cada prompt (opcional)
 
@@ -166,7 +199,7 @@ O hook [`hooks/lembrete_roteamento.py`](hooks/lembrete_roteamento.py) roda no ev
 
 ## Instalação
 
-**Requisitos:** Claude Code (terminal, app de desktop ou extensão de IDE) com acesso aos modelos usados. Python 3 só para o lembrete opcional.
+**Requisitos:** Claude Code (terminal, app de desktop ou extensão de IDE) na versão 2.1.354 ou mais nova (`claude --version` mostra a sua), com acesso aos modelos usados. Python 3 só para o lembrete opcional.
 
 A instalação faz três coisas: copia os cinco agentes para `~/.claude/agents/`, acrescenta o bloco de regras ao seu `~/.claude/CLAUDE.md` entre os marcadores `<!-- claude-code-agentes:inicio -->` e `<!-- claude-code-agentes:fim -->` (sem tocar no resto do arquivo) e, se você pedir, registra o lembrete em `~/.claude/settings.json`. Arquivos que já existem e seriam alterados ganham uma cópia `.bak-<data>` antes. Rodar de novo não duplica nada. Se a variável `CLAUDE_CONFIG_DIR` estiver definida, a instalação usa essa pasta no lugar de `~/.claude`.
 
@@ -252,7 +285,8 @@ Depois rode o script de instalação de novo. Ele troca os agentes e o bloco ent
 
 ## Personalizar
 
-- **Sem acesso ao Fable 5.2:** troque `model: claude-fable-5-2` por `model: claude-opus-5-5` no `engenheiro` e no `estrategista`. Eles continuam úteis como segunda opinião com contexto limpo, mas a economia de escalar só por critério diminui.
+- **Sem acesso ao Fable 5.2:** troque `model: claude-fable-5-2` por `model: claude-opus-5-6` no `estrategista`. Ele continua útil como segunda opinião com contexto limpo.
+- **Retenção de dados:** o Opus 5.6 e o Fable 5.2 exigem que a Anthropic guarde os dados por 30 dias, salvo organização elegível à retenção zero ([documentação](https://platform.claude.com/docs/en/manage-claude/api-and-data-retention)). Se isso não serve para você, use `claude-opus-5-5` no `redator`, no `engenheiro` e no `estrategista`.
 - **Outro modelo ou esforço:** mude `model:` e `effort:` no topo do arquivo do agente. Não passe modelo nem esforço na hora de chamar o agente; a regra existe para o arquivo ser a única fonte.
 - **Ferramentas de MCP:** se você usa um servidor MCP (um índice de código, o seu gerenciador de tarefas), acrescente as ferramentas dele na linha `tools:` do agente que deve usá-las.
 - **Estilo do texto:** as regras de escrita do `redator` (sem travessão, sem citar IA no texto que sai) são as minhas. Ajuste ao seu gosto.
@@ -265,8 +299,8 @@ Serve. Os valores aqui usam o preço da API, mas os modelos maiores também cons
 **Por que o texto vai para o Opus e não para o Sonnet, que é mais barato?**
 Texto que sai em seu nome (e-mail, relatório, descrição de PR) é lido por gente e erra de um jeito que teste não pega: tom, o que dizer, o que omitir. É onde pagar o dobro do Sonnet compensa. Código tem teste e revisão pelo diff para pegar o erro, e por isso fica no Sonnet.
 
-**Por que o `codigo` roda em `xhigh` e os outros não?**
-Erro de código custa uma rodada inteira de revisão e correção. Deixar o Sonnet pensar mais na primeira tentativa sai mais barato do que a segunda rodada, e o token de saída dele continua na metade do preço do Opus.
+**Por que o `codigo` roda em `high` e não em `xhigh`?**
+Com o Sonnet 5.5, `xhigh` compensava. Com o Sonnet 5.6, não: em `xhigh` ele custa US$ 1,61 por tarefa no FrontierCode 2.0 e acerta 52,1%, enquanto o Opus 5.6 em `medium` custa US$ 1,35 e acerta 56,0%. O que o `codigo` não fecha em `high` rende mais no `engenheiro`.
 
 **Delegar não deixa tudo mais lento?**
 Em tarefa pequena, sim, e por isso ela fica com a sessão. Em tarefa grande, entregas independentes rodam em paralelo, e o contexto magro da sessão deixa cada passo dela mais rápido.
