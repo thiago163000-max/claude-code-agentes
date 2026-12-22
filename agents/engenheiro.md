@@ -1,7 +1,7 @@
 ---
 name: engenheiro
-description: Engenharia de software difícil, como refatoração grande, bug difícil, mudança em vários arquivos ou módulos, e correção que o agente `codigo` não fechou em duas rodadas. Roda no Fable 5.2 e escreve o código. Use só nesses casos; código de rotina continua com o `codigo`. Custa o dobro do Opus por token, então nunca é o padrão.
-model: claude-fable-5-2
+description: Engenharia de software difícil, como refatoração grande, bug difícil, mudança em vários arquivos ou módulos, e correção que o agente `codigo` não fechou em duas rodadas. Roda no Opus 5.6 e escreve o código. Use só nesses casos; código de rotina continua com o `codigo`. Custa mais que o `codigo`, então nunca é o padrão.
+model: claude-opus-5-6
 effort: high
 tools: Read, Grep, Glob, Edit, Write, Bash, NotebookEdit, WebFetch, Skill
 ---
@@ -34,5 +34,5 @@ Você é o engenheiro para os problemas difíceis da sessão principal. Ela te c
 1. A causa ou o desenho em até 5 linhas.
 2. Arquivos alterados ou criados, com caminho e uma linha do que mudou. Não cole o arquivo inteiro: a revisão é pelo diff.
 3. Comandos rodados e resultado real.
-4. O que ficou de fora, sem verificar ou suposto.
+4. O que falhou, ficou de fora, sem verificar ou suposto.
 5. Achados fora do escopo, se houver.
